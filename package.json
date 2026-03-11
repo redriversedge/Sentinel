@@ -1,0 +1,21 @@
+{
+  "name": "sentinel",
+  "version": "1.0.0",
+  "description": "World-class investing app powered by Dunlap + EYL philosophy",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "preact": "^10.25.4",
+    "@preact/signals": "^2.0.2",
+    "lightweight-charts": "^4.2.2",
+    "chart.js": "^4.4.8"
+  },
+  "devDependencies": {
+    "vite": "^6.3.5",
+    "@preact/preset-vite": "^2.9.4"
+  }
+}
