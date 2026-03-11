@@ -1,10 +1,11 @@
 import { signal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
-import { cache } from '../state/store';
+import { cache, setTab } from '../state/store';
 import { searchSymbol, fetchQuote, fetchHistorical, fetchFundamentals, fetchSectors } from '../api/market';
 import { StockCard } from '../components/StockCard';
 import { ChartContainer } from '../components/ChartContainer';
 import { BarChart } from '../components/BarChart';
+import { activeMode } from './Advisor';
 
 const searchQuery = signal('');
 const searchResults = signal([]);
@@ -128,8 +129,16 @@ export function Markets() {
                 <span class="card-title">Run Analysis</span>
               </div>
               <div class="mode-grid">
-                {['DCF Valuation', 'Earnings Preview', 'Technical Analysis', 'Competitive Analysis', 'Pattern Finder'].map((mode) => (
-                  <button key={mode} class="mode-btn">{mode}</button>
+                {[
+                  { label: 'DCF Valuation', id: 'morgan-dcf' },
+                  { label: 'Earnings Preview', id: 'jpmorgan-earnings' },
+                  { label: 'Technical Analysis', id: 'citadel-technical' },
+                  { label: 'Competitive Analysis', id: 'bain-competitive' },
+                  { label: 'Pattern Finder', id: 'rentech-patterns' }
+                ].map((mode) => (
+                  <button key={mode.id} class="mode-btn" onClick={() => { activeMode.value = mode.id; setTab(3); }}>
+                    {mode.label}
+                  </button>
                 ))}
               </div>
             </div>

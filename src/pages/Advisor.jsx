@@ -1,8 +1,16 @@
 import { signal } from '@preact/signals';
+import { useEffect, useRef } from 'preact/hooks';
 import { chatHistory, updateState } from '../state/store';
+import { sendMessage, addToHistory, clearChat, saveAnalysis } from '../api/chat';
+import { ChatMessage } from '../components/ChatMessage';
+import { MODES as PROMPT_MODES } from '../prompts/index';
 
 const inputText = signal('');
-const activeMode = signal(null);
+const sending = signal(false);
+const errorMsg = signal('');
+
+// Exported so other pages can pre-select a mode before navigating here
+export const activeMode = signal(null);
 
 const MODES = [
   { id: 'goldman-screener', label: 'Stock Screener', short: 'GS' },
@@ -17,12 +25,73 @@ const MODES = [
   { id: 'mckinsey-macro', label: 'Macro Impact', short: 'MCK' }
 ];
 
+async function handleSend() {
+  const text = inputText.value.trim();
+  if (!text || sending.value) return;
+
+  const modeId = activeMode.value;
+  const modeName = modeId ? MODES.find((m) => m.id === modeId)?.label : null;
+
+  // Add user message to history
+  addToHistory('user', text);
+  inputText.value = '';
+  errorMsg.value = '';
+  sending.value = true;
+
+  // Add loading placeholder
+  const loadingMsg = { role: 'assistant', content: '', loading: true, mode: modeName };
+  updateState({ chatHistory: [...chatHistory.value, loadingMsg] });
+
+  try {
+    const response = await sendMessage(text, modeId);
+
+    // Replace loading placeholder with actual response
+    const history = chatHistory.value.slice(0, -1);
+    const assistantMsg = { role: 'assistant', content: response, timestamp: Date.now(), mode: modeName };
+    updateState({ chatHistory: [...history, assistantMsg] });
+
+    // Save to analysis history if a mode was active
+    if (modeId) {
+      saveAnalysis(modeId, text, response);
+    }
+  } catch (err) {
+    // Remove loading placeholder
+    const history = chatHistory.value.slice(0, -1);
+    updateState({ chatHistory: history });
+    errorMsg.value = err.message || 'Failed to get response. Check your API key in Settings.';
+  } finally {
+    sending.value = false;
+  }
+}
+
 export function Advisor() {
   const messages = chatHistory.value;
+  const messagesEndRef = useRef(null);
+
+  // Auto-scroll to bottom when messages change
+  useEffect(() => {
+    if (messagesEndRef.current) {
+      messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [messages.length]);
 
   return (
     <div class="chat-container" style={{ height: 'calc(100vh - var(--header-height) - var(--nav-height) - 32px)' }}>
-      <h1 class="page-title mb-sm">AI Advisor</h1>
+      <div class="flex items-center justify-between mb-sm">
+        <h1 class="page-title" style={{ marginBottom: 0 }}>AI Advisor</h1>
+        {messages.length > 0 && (
+          <button
+            class="btn btn-ghost btn-sm"
+            onClick={() => {
+              clearChat();
+              activeMode.value = null;
+              errorMsg.value = '';
+            }}
+          >
+            Clear Chat
+          </button>
+        )}
+      </div>
 
       {/* Mode buttons */}
       <div class="mode-grid">
@@ -46,6 +115,9 @@ export function Advisor() {
             </span>
             <button class="btn btn-ghost btn-sm" onClick={() => { activeMode.value = null; }}>Clear</button>
           </div>
+          <p class="text-xs text-muted" style={{ marginTop: '4px' }}>
+            {PROMPT_MODES.find((m) => m.id === activeMode.value)?.description || ''}
+          </p>
         </div>
       )}
 
@@ -60,12 +132,18 @@ export function Advisor() {
           </div>
         ) : (
           messages.map((msg, i) => (
-            <div key={i} class={`chat-message ${msg.role}`}>
-              {msg.content}
-            </div>
+            <ChatMessage key={i} message={msg} />
           ))
         )}
+        <div ref={messagesEndRef} />
       </div>
+
+      {/* Error */}
+      {errorMsg.value && (
+        <div class="text-sm loss" style={{ padding: '8px 12px', background: 'rgba(255,71,87,0.1)', borderRadius: '6px', marginBottom: '8px' }}>
+          {errorMsg.value}
+        </div>
+      )}
 
       {/* Input */}
       <div class="chat-input-row">
@@ -76,18 +154,17 @@ export function Advisor() {
           value={inputText.value}
           onInput={(e) => { inputText.value = e.target.value; }}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && inputText.value.trim()) {
-              const newMessages = [
-                ...messages,
-                { role: 'user', content: inputText.value.trim() },
-                { role: 'assistant', content: 'AI Advisor coming in Phase 4. This will connect to Claude with your portfolio context and the selected Wall Street analysis mode.' }
-              ];
-              updateState({ chatHistory: newMessages });
-              inputText.value = '';
-            }
+            if (e.key === 'Enter') handleSend();
           }}
+          disabled={sending.value}
         />
-        <button class="btn btn-primary">Send</button>
+        <button
+          class="btn btn-primary"
+          onClick={handleSend}
+          disabled={sending.value || !inputText.value.trim()}
+        >
+          {sending.value ? 'Sending...' : 'Send'}
+        </button>
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import { useEffect } from 'preact/hooks';
 import { signal } from '@preact/signals';
-import { portfolio, blueprint, cache } from '../state/store';
+import { portfolio, blueprint, cache, setTab } from '../state/store';
+import { activeMode } from './Advisor';
 import { fetchIndices } from '../api/market';
 import { StockCard } from '../components/StockCard';
 
@@ -105,7 +106,7 @@ export function Dashboard() {
         <div class="card-header">
           <span class="card-title">Macro Briefing</span>
         </div>
-        <button class="btn btn-ghost w-full">
+        <button class="btn btn-ghost w-full" onClick={() => { activeMode.value = 'mckinsey-macro'; setTab(3); }}>
           Run McKinsey Macro Analysis
         </button>
       </div>
