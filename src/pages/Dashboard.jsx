@@ -1,14 +1,39 @@
+import { useEffect } from 'preact/hooks';
+import { signal } from '@preact/signals';
 import { portfolio, blueprint, cache } from '../state/store';
+import { fetchIndices } from '../api/market';
+import { StockCard } from '../components/StockCard';
+
+const loading = signal(false);
+const error = signal(null);
 
 export function Dashboard() {
   const p = portfolio.value;
   const bp = blueprint.value;
+  const indices = cache.value.indices || {};
   const totalValue = p.holdings.reduce((sum, h) => {
     const quote = cache.value.quotes[h.symbol];
     return sum + (quote ? quote.price * h.shares : h.avgCost * h.shares);
   }, 0) + p.cashBalance;
 
   const stepsComplete = Object.values(bp.steps).filter((s) => s.complete).length;
+
+  useEffect(() => {
+    const loadIndices = async () => {
+      loading.value = true;
+      error.value = null;
+      try {
+        await fetchIndices();
+      } catch (e) {
+        error.value = e.message;
+      } finally {
+        loading.value = false;
+      }
+    };
+    loadIndices();
+  }, []);
+
+  const indexLabels = { SPY: 'S&P 500', QQQ: 'NASDAQ 100', DIA: 'Dow Jones', IWM: 'Russell 2000' };
 
   return (
     <div>
@@ -30,15 +55,24 @@ export function Dashboard() {
       <div class="card">
         <div class="card-header">
           <span class="card-title">Market Pulse</span>
-          <span class="text-xs text-muted">Live data coming in Phase 2</span>
+          {loading.value && <div class="spinner" />}
+          {error.value && <span class="text-xs loss">Offline</span>}
         </div>
         <div class="flex gap-sm" style={{ flexWrap: 'wrap' }}>
-          {['SPY', 'QQQ', 'DIA', 'IWM'].map((idx) => (
-            <div key={idx} class="card" style={{ flex: '1 1 120px', marginBottom: 0 }}>
-              <div class="text-xs text-muted">{idx}</div>
-              <div class="value-small neutral">--</div>
-            </div>
-          ))}
+          {['SPY', 'QQQ', 'DIA', 'IWM'].map((sym) => {
+            const q = indices[sym];
+            return (
+              <div key={sym} class="card" style={{ flex: '1 1 120px', marginBottom: 0 }}>
+                <div class="text-xs text-muted">{indexLabels[sym]}</div>
+                <div class="value-small" style={{ color: 'var(--text-primary)' }}>
+                  {q?.price != null ? q.price.toLocaleString('en-US', { minimumFractionDigits: 2 }) : '--'}
+                </div>
+                <div class={`text-xs ${q?.pctChange >= 0 ? 'gain' : q?.pctChange < 0 ? 'loss' : 'neutral'}`}>
+                  {q?.pctChange != null ? `${q.pctChange >= 0 ? '+' : ''}${q.pctChange.toFixed(2)}%` : '--'}
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
 
