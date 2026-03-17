@@ -6,6 +6,9 @@ import { PieChart } from '../components/PieChart';
 const showAddForm = signal(false);
 const formData = signal({ symbol: '', shares: '', avgCost: '', sector: '' });
 const editingId = signal(null);
+const showImport = signal(false);
+const csvPreview = signal([]);
+const importMode = signal('merge');
 
 function addHolding() {
   const d = formData.value;
@@ -43,6 +46,114 @@ function editHolding(h) {
   formData.value = { symbol: h.symbol, shares: h.shares.toString(), avgCost: h.avgCost.toString(), sector: h.sector || '' };
   editingId.value = h.id;
   showAddForm.value = true;
+}
+
+function parseFidelityCSV(text) {
+  const lines = text.split(/\r?\n/);
+  let headerIdx = -1;
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i].includes('Symbol') && lines[i].includes('Quantity') && lines[i].includes('Cost Basis Per Share')) {
+      headerIdx = i;
+      break;
+    }
+  }
+  if (headerIdx === -1) return [];
+
+  function parseCSVRow(row) {
+    const fields = [];
+    let current = '';
+    let inQuotes = false;
+    for (let i = 0; i < row.length; i++) {
+      const ch = row[i];
+      if (inQuotes) {
+        if (ch === '"' && row[i + 1] === '"') {
+          current += '"';
+          i++;
+        } else if (ch === '"') {
+          inQuotes = false;
+        } else {
+          current += ch;
+        }
+      } else {
+        if (ch === '"') {
+          inQuotes = true;
+        } else if (ch === ',') {
+          fields.push(current.trim());
+          current = '';
+        } else {
+          current += ch;
+        }
+      }
+    }
+    fields.push(current.trim());
+    return fields;
+  }
+
+  const headers = parseCSVRow(lines[headerIdx]);
+  const symbolIdx = headers.indexOf('Symbol');
+  const qtyIdx = headers.indexOf('Quantity');
+  const costIdx = headers.indexOf('Cost Basis Per Share');
+  if (symbolIdx === -1 || qtyIdx === -1 || costIdx === -1) return [];
+
+  const results = [];
+  for (let i = headerIdx + 1; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line) continue;
+    const fields = parseCSVRow(line);
+    const symbol = (fields[symbolIdx] || '').trim();
+    const qtyRaw = (fields[qtyIdx] || '').replace(/[$,]/g, '');
+    const costRaw = (fields[costIdx] || '').replace(/[$,]/g, '');
+    const shares = parseFloat(qtyRaw);
+    const avgCost = parseFloat(costRaw);
+    if (!symbol || symbol.includes('**') || isNaN(shares) || shares === 0 || isNaN(avgCost)) continue;
+    results.push({ symbol: symbol.toUpperCase(), shares, avgCost, sector: 'Other' });
+  }
+  return results;
+}
+
+function handleFileSelect(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    csvPreview.value = parseFidelityCSV(e.target.result);
+  };
+  reader.readAsText(file);
+}
+
+function confirmImport() {
+  const p = portfolio.value;
+  const today = new Date().toISOString().slice(0, 10);
+  const incoming = csvPreview.value.map((h, i) => ({
+    id: Date.now().toString() + i,
+    symbol: h.symbol,
+    shares: h.shares,
+    avgCost: h.avgCost,
+    sector: h.sector,
+    dateAdded: today
+  }));
+
+  let holdings;
+  if (importMode.value === 'replace') {
+    holdings = incoming;
+  } else {
+    const existing = [...p.holdings];
+    const symbolMap = {};
+    existing.forEach((h, i) => { symbolMap[h.symbol] = i; });
+    incoming.forEach((h) => {
+      if (symbolMap[h.symbol] !== undefined) {
+        const idx = symbolMap[h.symbol];
+        existing[idx] = { ...existing[idx], shares: h.shares, avgCost: h.avgCost };
+      } else {
+        existing.push(h);
+      }
+    });
+    holdings = existing;
+  }
+
+  updateState({ portfolio: { ...p, holdings } });
+  csvPreview.value = [];
+  showImport.value = false;
 }
 
 export function Portfolio() {
@@ -106,14 +217,73 @@ export function Portfolio() {
       <div class="card">
         <div class="card-header">
           <span class="card-title">Holdings ({p.holdings.length})</span>
-          <button class="btn btn-primary btn-sm" onClick={() => {
-            formData.value = { symbol: '', shares: '', avgCost: '', sector: '' };
-            editingId.value = null;
-            showAddForm.value = !showAddForm.value;
-          }}>
-            {showAddForm.value ? 'Cancel' : '+ Add'}
-          </button>
+          <div class="flex gap-xs">
+            <button class="btn btn-ghost btn-sm" onClick={() => {
+              showImport.value = !showImport.value;
+              if (!showImport.value) csvPreview.value = [];
+            }}>
+              Import CSV
+            </button>
+            <button class="btn btn-primary btn-sm" onClick={() => {
+              formData.value = { symbol: '', shares: '', avgCost: '', sector: '' };
+              editingId.value = null;
+              showAddForm.value = !showAddForm.value;
+            }}>
+              {showAddForm.value ? 'Cancel' : '+ Add'}
+            </button>
+          </div>
         </div>
+
+        {/* CSV Import Panel */}
+        {showImport.value && (
+          <div style={{ padding: '12px', background: 'var(--bg-surface)', borderRadius: 'var(--radius)', marginBottom: '12px' }}>
+            <input type="file" accept=".csv" onChange={handleFileSelect} style={{ marginBottom: '8px', width: '100%' }} />
+            {csvPreview.value.length > 0 ? (
+              <div>
+                <div class="table-scroll" style={{ maxHeight: '200px', overflow: 'auto', marginBottom: '8px' }}>
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Symbol</th>
+                        <th>Shares</th>
+                        <th>Avg Cost</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {csvPreview.value.map((h, i) => (
+                        <tr key={i}>
+                          <td style={{ fontWeight: 600 }}>{h.symbol}</td>
+                          <td>{h.shares}</td>
+                          <td>${h.avgCost.toFixed(2)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <div class="flex gap-sm items-center mb-sm">
+                  <label class="flex gap-xs items-center" style={{ cursor: 'pointer' }}>
+                    <input type="radio" name="importMode" checked={importMode.value === 'merge'} onChange={() => { importMode.value = 'merge'; }} />
+                    <span class="text-sm">Merge</span>
+                  </label>
+                  <label class="flex gap-xs items-center" style={{ cursor: 'pointer' }}>
+                    <input type="radio" name="importMode" checked={importMode.value === 'replace'} onChange={() => { importMode.value = 'replace'; }} />
+                    <span class="text-sm">Replace All</span>
+                  </label>
+                </div>
+                <div class="flex gap-sm">
+                  <button class="btn btn-primary btn-sm" onClick={confirmImport}>
+                    Import {csvPreview.value.length} Holdings
+                  </button>
+                  <button class="btn btn-ghost btn-sm" onClick={() => { csvPreview.value = []; showImport.value = false; }}>
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : csvPreview.value.length === 0 && (
+              <p class="text-sm" style={{ color: 'var(--text-secondary)', margin: '8px 0 0' }}>No valid holdings found in file</p>
+            )}
+          </div>
+        )}
 
         {/* Add/Edit Form */}
         {showAddForm.value && (

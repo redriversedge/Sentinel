@@ -1,4 +1,4 @@
-// Entry Point Calculator - Ian Dunlap's 3-level system
+// Entry Point Calculator - 3-level entry system
 // Quick Entry, Swing Trade, "Load the Boat"
 
 import { computeEMA, computeFibonacci, computeRSI } from './technicals';

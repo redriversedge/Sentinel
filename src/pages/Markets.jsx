@@ -1,12 +1,13 @@
 import { signal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
-import { cache, setTab } from '../state/store';
-import { searchSymbol, fetchQuote, fetchHistorical, fetchFundamentals, fetchSectors } from '../api/market';
+import { cache, setTab, watchlists, updateState } from '../state/store';
+import { searchSymbol, fetchQuote, fetchHistorical, fetchFundamentals } from '../api/market';
 import { StockCard } from '../components/StockCard';
 import { ChartContainer } from '../components/ChartContainer';
 import { BarChart } from '../components/BarChart';
 import { activeMode } from './Advisor';
 
+// Search signals
 const searchQuery = signal('');
 const searchResults = signal([]);
 const searching = signal(false);
@@ -15,7 +16,12 @@ const stockData = signal(null);
 const chartData = signal(null);
 const chartRange = signal('1y');
 const loadingStock = signal(false);
-const sectors = signal([]);
+
+// Watchlist signals
+const showNewList = signal(false);
+const newListName = signal('');
+const addingToList = signal(null);
+const symbolForm = signal({ symbol: '', quickEntry: '', swingEntry: '', loadTheBoat: '' });
 
 let searchTimer = null;
 
@@ -63,11 +69,53 @@ async function changeRange(range) {
   }
 }
 
-export function Markets() {
-  useEffect(() => {
-    fetchSectors().then((data) => { sectors.value = data; }).catch(() => {});
-  }, []);
+// Watchlist CRUD
+function createList() {
+  const name = newListName.value.trim();
+  if (!name) return;
 
+  const lists = [...watchlists.value, { id: Date.now().toString(), name, symbols: [] }];
+  updateState({ watchlists: lists });
+  newListName.value = '';
+  showNewList.value = false;
+}
+
+function deleteList(id) {
+  updateState({ watchlists: watchlists.value.filter((l) => l.id !== id) });
+}
+
+function addSymbol(listId) {
+  const d = symbolForm.value;
+  if (!d.symbol) return;
+
+  const lists = watchlists.value.map((l) => {
+    if (l.id !== listId) return l;
+    if (l.symbols.some((s) => s.symbol === d.symbol.toUpperCase().trim())) return l;
+    return {
+      ...l,
+      symbols: [...l.symbols, {
+        symbol: d.symbol.toUpperCase().trim(),
+        quickEntry: d.quickEntry ? parseFloat(d.quickEntry) : null,
+        swingEntry: d.swingEntry ? parseFloat(d.swingEntry) : null,
+        loadTheBoat: d.loadTheBoat ? parseFloat(d.loadTheBoat) : null
+      }]
+    };
+  });
+
+  updateState({ watchlists: lists });
+  symbolForm.value = { symbol: '', quickEntry: '', swingEntry: '', loadTheBoat: '' };
+  addingToList.value = null;
+}
+
+function removeSymbol(listId, symbol) {
+  const lists = watchlists.value.map((l) => {
+    if (l.id !== listId) return l;
+    return { ...l, symbols: l.symbols.filter((s) => s.symbol !== symbol) };
+  });
+  updateState({ watchlists: lists });
+}
+
+export function Markets() {
   // Stock detail view
   if (selectedStock.value) {
     const sd = stockData.value;
@@ -77,7 +125,7 @@ export function Markets() {
     return (
       <div>
         <button class="btn btn-ghost btn-sm mb-md" onClick={() => { selectedStock.value = null; stockData.value = null; chartData.value = null; }}>
-          Back to Markets
+          Back to Research
         </button>
 
         {loadingStock.value ? (
@@ -133,7 +181,7 @@ export function Markets() {
                   { label: 'DCF Valuation', id: 'morgan-dcf' },
                   { label: 'Earnings Preview', id: 'jpmorgan-earnings' },
                   { label: 'Technical Analysis', id: 'citadel-technical' },
-                  { label: 'Competitive Analysis', id: 'bain-competitive' },
+                  { label: 'Competitive Edge', id: 'bain-competitive' },
                   { label: 'Pattern Finder', id: 'rentech-patterns' }
                 ].map((mode) => (
                   <button key={mode.id} class="mode-btn" onClick={() => { activeMode.value = mode.id; setTab(3); }}>
@@ -147,7 +195,7 @@ export function Markets() {
             {f && (
               <div class="card">
                 <div class="card-header">
-                  <span class="card-title">Fundamentals (Dunlap Criteria)</span>
+                  <span class="card-title">Fundamentals</span>
                 </div>
                 <div class="flex gap-md" style={{ flexWrap: 'wrap' }}>
                   {[
@@ -173,10 +221,10 @@ export function Markets() {
               </div>
             )}
 
-            {/* Entry Points placeholder */}
+            {/* Entry Points */}
             <div class="card">
               <div class="card-header">
-                <span class="card-title">Entry Points (Dunlap Method)</span>
+                <span class="card-title">Entry Points</span>
               </div>
               <div class="flex gap-md" style={{ flexWrap: 'wrap' }}>
                 {[
@@ -198,11 +246,13 @@ export function Markets() {
     );
   }
 
-  // Main markets view
+  // Main research view
+  const lists = watchlists.value;
+
   return (
     <div>
-      <h1 class="page-title">Markets</h1>
-      <p class="page-subtitle">Search, analyze, and track stocks</p>
+      <h1 class="page-title">Research</h1>
+      <p class="page-subtitle">Search stocks and manage watchlists</p>
 
       {/* Search */}
       <div class="mb-lg" style={{ position: 'relative' }}>
@@ -236,32 +286,95 @@ export function Markets() {
         )}
       </div>
 
-      {/* Sector Performance */}
-      {sectors.value.length > 0 && (
-        <div class="card">
-          <div class="card-header">
-            <span class="card-title">Sector Performance</span>
-          </div>
-          <BarChart
-            data={sectors.value.map((s) => s.pctChange || 0)}
-            labels={sectors.value.map((s) => s.name)}
-            height={200}
-          />
-          <div class="mt-md">
-            {sectors.value.map((s) => (
-              <div key={s.etf} class="flex items-center justify-between" style={{ padding: '6px 0', borderBottom: '1px solid var(--border)' }}>
-                <div>
-                  <span class="text-sm">{s.name}</span>
-                  <span class="text-xs text-muted" style={{ marginLeft: '6px' }}>{s.etf}</span>
-                </div>
-                <span class={`text-sm mono ${s.pctChange >= 0 ? 'gain' : 'loss'}`}>
-                  {s.pctChange != null ? `${s.pctChange >= 0 ? '+' : ''}${s.pctChange.toFixed(2)}%` : '--'}
-                </span>
-              </div>
-            ))}
-          </div>
+      {/* Watchlists */}
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Your Watchlists</span>
+          <button class="btn btn-primary btn-sm" onClick={() => { showNewList.value = !showNewList.value; }}>
+            {showNewList.value ? 'Cancel' : '+ New List'}
+          </button>
         </div>
-      )}
+
+        {showNewList.value && (
+          <div class="flex gap-sm items-center" style={{ marginBottom: '12px' }}>
+            <input class="input" style={{ flex: '1' }} type="text" placeholder="Watchlist name..." value={newListName.value}
+              onInput={(e) => { newListName.value = e.target.value; }}
+              onKeyDown={(e) => { if (e.key === 'Enter') createList(); }} />
+            <button class="btn btn-primary btn-sm" onClick={createList}>Create</button>
+          </div>
+        )}
+
+        {lists.length === 0 ? (
+          <div class="empty-state">
+            <p>Create a watchlist and add stocks with quick entry, swing trade, and "load the boat" price targets.</p>
+          </div>
+        ) : (
+          lists.map((list) => (
+            <div key={list.id} class="card" style={{ background: 'var(--bg-surface)' }}>
+              <div class="flex items-center justify-between mb-sm">
+                <div class="card-title">{list.name} ({list.symbols.length})</div>
+                <div class="flex gap-xs">
+                  <button class="btn btn-ghost btn-sm" style={{ padding: '2px 8px', minHeight: 'auto' }}
+                    onClick={() => { addingToList.value = addingToList.value === list.id ? null : list.id; symbolForm.value = { symbol: '', quickEntry: '', swingEntry: '', loadTheBoat: '' }; }}>
+                    + Add
+                  </button>
+                  <button class="btn btn-ghost btn-sm" style={{ padding: '2px 6px', minHeight: 'auto', color: 'var(--accent-red)' }}
+                    onClick={() => deleteList(list.id)}>Delete</button>
+                </div>
+              </div>
+
+              {addingToList.value === list.id && (
+                <div style={{ padding: '10px', background: 'var(--bg-card)', borderRadius: 'var(--radius)', marginBottom: '10px' }}>
+                  <div class="flex gap-sm mb-sm" style={{ flexWrap: 'wrap' }}>
+                    <input class="input" style={{ flex: '1 1 80px' }} type="text" placeholder="Symbol" value={symbolForm.value.symbol}
+                      onInput={(e) => { symbolForm.value = { ...symbolForm.value, symbol: e.target.value }; }} />
+                    <input class="input" style={{ flex: '1 1 80px' }} type="number" placeholder="Quick Entry $" step="0.01" value={symbolForm.value.quickEntry}
+                      onInput={(e) => { symbolForm.value = { ...symbolForm.value, quickEntry: e.target.value }; }} />
+                    <input class="input" style={{ flex: '1 1 80px' }} type="number" placeholder="Swing $" step="0.01" value={symbolForm.value.swingEntry}
+                      onInput={(e) => { symbolForm.value = { ...symbolForm.value, swingEntry: e.target.value }; }} />
+                    <input class="input" style={{ flex: '1 1 80px' }} type="number" placeholder="Load Boat $" step="0.01" value={symbolForm.value.loadTheBoat}
+                      onInput={(e) => { symbolForm.value = { ...symbolForm.value, loadTheBoat: e.target.value }; }} />
+                  </div>
+                  <button class="btn btn-primary btn-sm" onClick={() => addSymbol(list.id)}>Add to List</button>
+                </div>
+              )}
+
+              {list.symbols.length === 0 ? (
+                <p class="text-sm text-muted">No stocks in this list yet.</p>
+              ) : (
+                <div class="table-scroll">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Symbol</th>
+                        <th>Quick Entry</th>
+                        <th>Swing</th>
+                        <th>Load the Boat</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {list.symbols.map((s) => (
+                        <tr key={s.symbol}>
+                          <td style={{ fontWeight: 600, cursor: 'pointer', color: 'var(--accent-green)' }}
+                            onClick={() => selectStock(s.symbol)}>{s.symbol}</td>
+                          <td>{s.quickEntry != null ? `$${s.quickEntry.toFixed(2)}` : '--'}</td>
+                          <td>{s.swingEntry != null ? `$${s.swingEntry.toFixed(2)}` : '--'}</td>
+                          <td>{s.loadTheBoat != null ? `$${s.loadTheBoat.toFixed(2)}` : '--'}</td>
+                          <td>
+                            <button class="btn btn-ghost btn-sm" style={{ padding: '2px 6px', minHeight: 'auto', color: 'var(--accent-red)' }}
+                              onClick={() => removeSymbol(list.id, s.symbol)}>X</button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          ))
+        )}
+      </div>
     </div>
   );
 }

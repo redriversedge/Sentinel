@@ -2,8 +2,8 @@ import { signal, computed, effect } from '@preact/signals';
 
 const DEFAULT_STATE = {
   version: '1.0.0',
-  initialized: false,
-  setupComplete: false,
+  initialized: true,
+  setupComplete: true,
   currentTab: 0,
   moreSubPage: null,
   lastActivity: new Date().toISOString(),

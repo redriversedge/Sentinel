@@ -48,7 +48,7 @@ export function HelperTracker() {
   return (
     <div>
       <h1 class="page-title">Helper Tracker</h1>
-      <p class="page-subtitle">Dunlap Step 7: Help 5 family, 5 friends, 5 coworkers, 5 community members invest</p>
+      <p class="page-subtitle">Step 7: Help 5 family, 5 friends, 5 coworkers, 5 community members invest</p>
 
       <div class="flex gap-sm mb-lg" style={{ flexWrap: 'wrap' }}>
         {groups.map((g) => {

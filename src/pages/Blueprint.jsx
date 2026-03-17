@@ -56,7 +56,7 @@ export function Blueprint() {
   return (
     <div>
       <h1 class="page-title">7-Step Blueprint</h1>
-      <p class="page-subtitle">Ian Dunlap's investing system. Build wealth step by step.</p>
+      <p class="page-subtitle">Build wealth step by step.</p>
 
       <div class="card mb-lg">
         <div class="flex items-center justify-between mb-sm">

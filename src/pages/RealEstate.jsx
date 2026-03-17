@@ -61,7 +61,7 @@ export function RealEstate() {
   return (
     <div>
       <h1 class="page-title">Real Estate</h1>
-      <p class="page-subtitle">Earn Your Leisure 4-3-2-1 Method</p>
+      <p class="page-subtitle">4-3-2-1 Property Ladder</p>
 
       <div class="card mb-lg">
         <div class="card-header">

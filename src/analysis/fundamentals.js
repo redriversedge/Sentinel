@@ -1,4 +1,4 @@
-// Fundamental Analysis Engine - Ian Dunlap's criteria
+// Fundamental Analysis Engine
 // Scores stocks on YoY revenue, margins, ROA, competitive advantage
 
 export function scoreFundamentals(data) {
@@ -8,7 +8,7 @@ export function scoreFundamentals(data) {
   let total = 0;
   let count = 0;
 
-  // Revenue Growth (YoY) - Dunlap wants consistent revenue growth
+  // Revenue Growth (YoY) - consistent revenue growth
   if (data.revenueGrowth != null) {
     const rg = data.revenueGrowth * 100; // convert from decimal
     scores.revenueGrowth = rg > 20 ? 10 : rg > 10 ? 8 : rg > 5 ? 6 : rg > 0 ? 4 : rg > -5 ? 2 : 0;

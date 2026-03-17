@@ -1,4 +1,4 @@
-// Technical Analysis Engine - Dunlap's indicators
+// Technical Analysis Engine
 // EMAs, 72-day MA, Fibonacci retracements, RSI, MACD, Bollinger Bands
 
 // Exponential Moving Average
@@ -25,7 +25,7 @@ export function computeSMA(prices, period) {
   return sma;
 }
 
-// Dunlap's specific 72-day Moving Average
+// 72-day Moving Average
 export function compute72DayMA(prices) {
   return computeSMA(prices, 72);
 }
@@ -155,7 +155,7 @@ export function generateOverlays(ohlcvData, options = {}) {
     if (ma72.length > 0) {
       const offset = closes.length - ma72.length;
       overlays.push({
-        label: '72-Day MA (Dunlap)',
+        label: '72-Day MA',
         color: '#a855f7',
         width: 2,
         data: ma72.map((v, i) => ({ time: ohlcvData[i + offset].time, value: v }))

@@ -2,7 +2,7 @@ export function Screener() {
   return (
     <div>
       <h1 class="page-title">Stock Screener</h1>
-      <p class="page-subtitle">Goldman Sachs-grade stock screening with Dunlap fundamentals</p>
+      <p class="page-subtitle">Institutional-grade stock screening</p>
 
       <div class="card">
         <div class="card-header">
@@ -28,7 +28,7 @@ export function Screener() {
         </div>
         <div class="flex gap-sm mt-lg">
           <button class="btn btn-primary">Screen Stocks</button>
-          <button class="mode-btn">Run Goldman Sachs AI Analysis</button>
+          <button class="mode-btn">Run Sentinel AI Analysis</button>
         </div>
       </div>
 

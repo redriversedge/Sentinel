@@ -13,16 +13,16 @@ const errorMsg = signal('');
 export const activeMode = signal(null);
 
 const MODES = [
-  { id: 'goldman-screener', label: 'Stock Screener', short: 'GS' },
-  { id: 'morgan-dcf', label: 'DCF Valuation', short: 'MS' },
-  { id: 'bridgewater-risk', label: 'Risk Analysis', short: 'BW' },
-  { id: 'jpmorgan-earnings', label: 'Earnings Preview', short: 'JPM' },
-  { id: 'blackrock-portfolio', label: 'Portfolio Build', short: 'BLK' },
-  { id: 'citadel-technical', label: 'Technical Analysis', short: 'CIT' },
-  { id: 'harvard-dividend', label: 'Dividend Strategy', short: 'HVD' },
-  { id: 'bain-competitive', label: 'Competitive Analysis', short: 'BAIN' },
-  { id: 'rentech-patterns', label: 'Pattern Finder', short: 'RT' },
-  { id: 'mckinsey-macro', label: 'Macro Impact', short: 'MCK' }
+  { id: 'goldman-screener', label: 'Stock Screener', short: 'SCR' },
+  { id: 'morgan-dcf', label: 'DCF Valuation', short: 'VAL' },
+  { id: 'bridgewater-risk', label: 'Risk Analysis', short: 'RSK' },
+  { id: 'jpmorgan-earnings', label: 'Earnings Preview', short: 'ERN' },
+  { id: 'blackrock-portfolio', label: 'Portfolio Construction', short: 'ARC' },
+  { id: 'citadel-technical', label: 'Technical Analysis', short: 'TEC' },
+  { id: 'harvard-dividend', label: 'Dividend Strategy', short: 'YLD' },
+  { id: 'bain-competitive', label: 'Competitive Edge', short: 'EDG' },
+  { id: 'rentech-patterns', label: 'Pattern Finder', short: 'PAT' },
+  { id: 'mckinsey-macro', label: 'Macro Impact', short: 'MAC' }
 ];
 
 async function handleSend() {
@@ -126,8 +126,7 @@ export function Advisor() {
         {messages.length === 0 ? (
           <div class="empty-state" style={{ minHeight: '300px' }}>
             <p>
-              Ask me anything about investing, or tap a mode above for Wall Street-grade analysis.
-              Powered by Ian Dunlap and Earn Your Leisure philosophy.
+              Ask me anything about investing, or tap a mode above for institutional-grade analysis.
             </p>
           </div>
         ) : (

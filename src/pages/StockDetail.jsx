@@ -38,7 +38,7 @@ export function StockDetail({ symbol, onBack }) {
       {/* Entry Points */}
       <div class="card">
         <div class="card-header">
-          <span class="card-title">Entry Points (Dunlap Method)</span>
+          <span class="card-title">Entry Points</span>
         </div>
         <div class="flex gap-md" style={{ flexWrap: 'wrap' }}>
           <div style={{ flex: '1 1 100px' }}>

@@ -107,7 +107,7 @@ export function Dashboard() {
           <span class="card-title">Macro Briefing</span>
         </div>
         <button class="btn btn-ghost w-full" onClick={() => { activeMode.value = 'mckinsey-macro'; setTab(3); }}>
-          Run McKinsey Macro Analysis
+          Run Macro Analysis
         </button>
       </div>
     </div>

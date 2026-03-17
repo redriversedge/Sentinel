@@ -46,7 +46,7 @@ export function Settings() {
 
       <div class="card">
         <div class="card-title mb-md">User Profile</div>
-        <p class="text-sm text-muted mb-md">Used to auto-fill Wall Street analysis modes (BlackRock, Harvard, etc.)</p>
+        <p class="text-sm text-muted mb-md">Used to auto-fill Sentinel analysis modes</p>
         <div class="flex gap-sm" style={{ flexWrap: 'wrap' }}>
           <div style={{ flex: '1 1 200px' }}>
             <label class="label">Age</label>

@@ -57,7 +57,7 @@ export function Watchlists() {
   return (
     <div>
       <h1 class="page-title">Watchlists</h1>
-      <p class="page-subtitle">Track stocks with Dunlap's 3 entry points</p>
+      <p class="page-subtitle">Track stocks with 3 entry points</p>
 
       <div class="card">
         <div class="card-header">
