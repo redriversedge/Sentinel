@@ -61,7 +61,7 @@ This app is built on two investing philosophies:
 10. McKinsey Macro Impact Assessment
 
 ## Deployment
-- Push to `main` branch triggers Netlify auto-deploy
+- Push to `dev` branch triggers Netlify auto-deploy
 - Env vars in Netlify: ALPHA_VANTAGE_KEY, POLYGON_KEY, ANTHROPIC_API_KEY, NEWS_API_KEY
 - Build command: `npm run build`, publish dir: `dist`
 

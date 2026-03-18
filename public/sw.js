@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'sentinel-v1.0.0';
+const CACHE_VERSION = 'sentinel-v1.1.0';
 const CACHE_FILES = [
   '/',
   '/index.html',
